@@ -1,0 +1,114 @@
+redis:
+  cache:
+    enabled: false
+  lock:
+    enabled: true
+spring:
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            loggerLevel: basic
+  application:
+    name: service-data-exchange-robust-kommerce
+  servlet:
+    multipart:
+      max-file-size : 10MB
+      max-request-size : 10MB
+  config:
+    import:
+      - aws-secretsmanager:robust-kommerce-organization-credentials
+  security:
+    oauth2:
+      custom:
+        resource-servers:
+          jwt:
+            client-enabled: true
+            issuers:
+              -
+                org-codes: RK
+                name: bo-app
+                user-type: BACKOFFICE
+                admin-client-enabled: true
+                issuer-base-uri: https://cognito-idp.ap-south-1.amazonaws.com
+
+
+  datasource:
+    url: jdbc:postgresql://myntra-dev-database.c3qefbxzbtzu.ap-south-1.rds.amazonaws.com:5432/postgres
+    username: postgres
+    password: mn26o5UPYC6kO7G1j4zS
+    driverClassName: org.postgresql.Driver
+  jpa:
+    custom:
+      audit:
+        enabled: true
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: robustkommerce
+  logging:
+    level:
+      org.springframework.web: ERROR
+      com.wb: INFO
+      root: ERROR
+
+server:
+  port: 8081
+
+
+aws:
+  region: ap-south-1
+  accountId: ${AWS_ACCOUNT_ID}
+  codeScanPackage: "com.robustkommerce"
+  sqs:
+    deadLetterQueueArn: arn:aws:sqs:ap-south-1:${AWS_ACCOUNT_ID}:${ENV}_service_data_exchange_failed_messages.fifo
+
+
+
+queues:
+  default:
+    concurrent-threads: 10
+  file-drop:
+    concurrent-threads: 5
+  ack:
+    concurrent-threads: 5
+  single-message:
+    concurrent-threads: 1
+  s3-file-drop-robustkommerce-queue: https://sqs.ap-south-1.amazonaws.com/${AWS_ACCOUNT_ID}/${ENV}_service_data_exchange_robustkommerce_file_drop_queue.fifo
+  s3-file-drop-robustkommerce-ack-queue: https://sqs.ap-south-1.amazonaws.com/${AWS_ACCOUNT_ID}/${ENV}_service_data_exchange_robustkommerce_file_drop_queue_ack.fifo
+
+s3:
+  buckets:
+    file-upload-bucket: "robustkommerce-dev-file-uploads"
+
+
+redisson:
+  config:
+    file: 's3::ap-south-1::robustkommerce-env-config/redisson.yml'
+
+
+switches:
+  validate_file_hash: true
+  validate_retry_threshold: true
+  validate_retry_threshold_time_in_mins: 15
+  pending_upload_processing_retry_threshold_time_in_mins: 15
+
+
+redis-lock-config:
+  do:
+    lease-time: 1
+    wait-time: 1
+    time-unit: MINUTES
+  po-item:
+    lease-time: 1
+    wait-time: 1
+    time-unit: MINUTES
+  po-so:
+    lease-time: 1
+    wait-time: 1
+    time-unit: MINUTES
